@@ -5,7 +5,7 @@ import { TopBar } from './components/TopBar';
 import { GameProvider, useGameStore } from './store/useGameStore';
 import { TabId } from './types/teenieping';
 import { playTap, stopSpeaking } from './utils/sound';
-import { recordVisitOnce } from './utils/visitorStats';
+import { VisitorStats, recordVisitOnce } from './utils/visitorStats';
 import { AttendanceView } from './views/AttendanceView';
 import { DetailView } from './views/DetailView';
 import { DexView } from './views/DexView';
@@ -29,9 +29,26 @@ function parseHash(): { tab: TabId; detailId: string | null } {
 const AppContent: React.FC = () => {
   const { save, toastMessage, hasUnclaimedStamp, toggleSound } = useGameStore();
   const [route, setRoute] = useState<{ tab: TabId; detailId: string | null }>(() => parseHash());
+  const [visitorStats, setVisitorStats] = useState<VisitorStats>({ today: null, total: null });
+  const [visitorLoading, setVisitorLoading] = useState(true);
 
   useEffect(() => {
-    void recordVisitOnce();
+    let cancelled = false;
+    recordVisitOnce()
+      .then((res) => {
+        if (!cancelled) {
+          setVisitorStats(res);
+          setVisitorLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setVisitorLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -75,6 +92,8 @@ const AppContent: React.FC = () => {
           shards={save.shards}
           soundEnabled={save.soundEnabled}
           onToggleSound={toggleSound}
+          visitorStats={visitorStats}
+          visitorLoading={visitorLoading}
         />
 
         <main className="flex-1">

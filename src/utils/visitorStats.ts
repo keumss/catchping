@@ -8,7 +8,6 @@ const NAMESPACE = 'keumss-catchping';
 const TOTAL_KEY = 'unique-users';
 // Stored separately from game save (`catchping_save_v1`) so parent resets never double-count the device
 const LS_DAY_KEY = 'catchping_visit_day_v1';
-const LS_TOTAL_KEY = 'catchping_visit_total_v1';
 const REQUEST_TIMEOUT_MS = 5000;
 
 let visitPromise: Promise<VisitorStats> | null = null;
@@ -62,7 +61,7 @@ function writeStorageSafe(key: string, value: string): void {
 }
 
 /**
- * Records today's visit (once per KST day) and cumulative unique user (once per device lifetime).
+ * Records today's visit (once per KST day) and adds +1 to the cumulative daily-visitor total.
  * Uses a module-level singleton promise so React StrictMode double-effects never hit /hit twice.
  */
 export function recordVisitOnce(): Promise<VisitorStats> {
@@ -73,23 +72,18 @@ export function recordVisitOnce(): Promise<VisitorStats> {
     const dayKey = `day-${kstToday}`;
 
     const dayRead = readStorageSafe(LS_DAY_KEY);
-    const totalRead = readStorageSafe(LS_TOTAL_KEY);
-
     // If localStorage is blocked/unavailable, fall back to read-only /get to avoid inflating counts
-    const canPersist = dayRead.ok && totalRead.ok;
-    const needDayHit = canPersist && dayRead.value !== kstToday;
-    const needTotalHit = canPersist && totalRead.value !== '1';
+    const canPersist = dayRead.ok;
+    const needDailyHit = canPersist && dayRead.value !== kstToday;
+    const mode: 'hit' | 'get' = needDailyHit ? 'hit' : 'get';
 
     const [todayVal, totalVal] = await Promise.all([
-      fetchCounter(needDayHit ? 'hit' : 'get', dayKey),
-      fetchCounter(needTotalHit ? 'hit' : 'get', TOTAL_KEY),
+      fetchCounter(mode, dayKey),
+      fetchCounter(mode, TOTAL_KEY),
     ]);
 
-    if (needDayHit && todayVal !== null) {
+    if (needDailyHit && (todayVal !== null || totalVal !== null)) {
       writeStorageSafe(LS_DAY_KEY, kstToday);
-    }
-    if (needTotalHit && totalVal !== null) {
-      writeStorageSafe(LS_TOTAL_KEY, '1');
     }
 
     return { today: todayVal, total: totalVal };
