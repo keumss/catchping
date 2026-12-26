@@ -3,7 +3,7 @@ import { ArrowLeft, Volume2 } from 'lucide-react';
 import { TEENIEPINGS } from '../../data';
 import { useGameStore } from '../../store/useGameStore';
 import { Teenieping } from '../../types/teenieping';
-import { playCorrect, playTap, playWrong, speakKorean } from '../../utils/sound';
+import { playCorrect, playTap, playVoiceSequence, playWrong, primeVoicePlayer, speakKorean } from '../../utils/sound';
 
 interface QuizQuestion {
   type: 'silhouette' | 'magic';
@@ -46,14 +46,28 @@ export const TeeniepingQuiz: React.FC<TeeniepingQuizProps> = ({ onBack }) => {
   const [streak, setStreak] = useState(0);
 
   const handleRead = useCallback(() => {
+    primeVoicePlayer();
+    const enabled = save.soundEnabled && save.ttsEnabled;
+    if (!enabled) {
+      showToast('🔇 소리 또는 음성 읽어주기가 꺼져 있어요!');
+      return;
+    }
     playTap(save.soundEnabled);
-    speakKorean(question.prompt, save.soundEnabled && save.ttsEnabled);
-  }, [question.prompt, save.soundEnabled, save.ttsEnabled]);
+    if (question.type === 'silhouette') {
+      playVoiceSequence(['audio/ui/quiz_silhouette.mp3'], true, question.prompt);
+    } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      speakKorean(question.prompt, true);
+    } else {
+      playVoiceSequence(['audio/ui/quiz_magic.mp3'], true, question.prompt);
+    }
+  }, [question.prompt, question.type, save.soundEnabled, save.ttsEnabled, showToast]);
 
   const handleChoose = (opt: Teenieping) => {
     if (selectedId) return;
+    primeVoicePlayer();
     setSelectedId(opt.id);
     const isCorrect = opt.id === question.answer.id;
+    const voiceEnabled = save.soundEnabled && save.ttsEnabled;
 
     if (isCorrect) {
       playCorrect(save.soundEnabled);
@@ -67,12 +81,20 @@ export const TeeniepingQuiz: React.FC<TeeniepingQuizProps> = ({ onBack }) => {
           ? `🎉 정답! ${nextStreak}연속 보너스! ❤️+${totalHearts}`
           : `⭕ 정답이에요! ${question.answer.name}! ❤️+${totalHearts}`,
       );
-      speakKorean(`정답! ${question.answer.name}이에요!`, save.soundEnabled && save.ttsEnabled);
+      playVoiceSequence(
+        ['audio/ui/quiz_correct.mp3', `audio/chars/${question.answer.id}.mp3`],
+        voiceEnabled,
+        `정답! ${question.answer.name}이에요!`,
+      );
     } else {
       playWrong(save.soundEnabled);
       setStreak(0);
       showToast(`아쉬워요! 정답은 「${question.answer.name}」였어요!`);
-      speakKorean(`아쉬워요. 정답은 ${question.answer.name}이에요.`, save.soundEnabled && save.ttsEnabled);
+      playVoiceSequence(
+        ['audio/ui/quiz_wrong.mp3', `audio/chars/${question.answer.id}.mp3`],
+        voiceEnabled,
+        `아쉬워요. 정답은 ${question.answer.name}이에요.`,
+      );
     }
   };
 

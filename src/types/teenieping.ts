@@ -42,6 +42,7 @@ export interface AttendanceState {
   lastClaimDate: string | null; // YYYY-MM-DD in local time
   streakDay: number;            // 0..7
   totalDays: number;
+  claimedMilestones: number[];  // e.g. [10, 20]
 }
 
 export interface SaveData {

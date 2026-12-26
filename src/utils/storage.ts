@@ -29,6 +29,7 @@ export function createInitialSave(): SaveData {
       lastClaimDate: null,
       streakDay: 0,
       totalDays: 0,
+      claimedMilestones: [],
     },
     soundEnabled: true,
     ttsEnabled: true,
@@ -64,6 +65,16 @@ function normalizeSave(raw: unknown): SaveData | null {
     }
   }
 
+  const claimedMilestones = Array.isArray(attRaw.claimedMilestones)
+    ? Array.from(
+        new Set(
+          attRaw.claimedMilestones.filter(
+            (n): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0,
+          ),
+        ),
+      )
+    : [];
+
   return {
     version: 1,
     hearts: num(obj.hearts, base.hearts),
@@ -81,6 +92,7 @@ function normalizeSave(raw: unknown): SaveData | null {
       lastClaimDate: typeof attRaw.lastClaimDate === 'string' ? attRaw.lastClaimDate : null,
       streakDay: Math.min(7, num(attRaw.streakDay, 0)),
       totalDays: num(attRaw.totalDays, 0),
+      claimedMilestones,
     },
     soundEnabled: typeof obj.soundEnabled === 'boolean' ? obj.soundEnabled : true,
     ttsEnabled: typeof obj.ttsEnabled === 'boolean' ? obj.ttsEnabled : true,

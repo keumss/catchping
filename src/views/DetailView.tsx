@@ -3,7 +3,7 @@ import { ArrowLeft, Lock, Volume2 } from 'lucide-react';
 import { getTeeniepingById } from '../data';
 import { useGameStore } from '../store/useGameStore';
 import { AFFINITY_TITLES, RARITY_META, SNACKS } from '../types/teenieping';
-import { playTap, speakKorean } from '../utils/sound';
+import { playTap, playVoiceSequence, primeVoicePlayer } from '../utils/sound';
 
 interface DetailViewProps {
   teeniepingId: string;
@@ -20,7 +20,7 @@ interface FloatingParticle {
 const SECRET_UNLOCK_LEVELS = [2, 3, 5];
 
 export const DetailView: React.FC<DetailViewProps> = ({ teeniepingId, onBack }) => {
-  const { save, petTeenieping, feedSnack } = useGameStore();
+  const { save, petTeenieping, feedSnack, showToast } = useGameStore();
   const ch = getTeeniepingById(teeniepingId);
   const rec = save.collected[teeniepingId];
 
@@ -70,11 +70,16 @@ export const DetailView: React.FC<DetailViewProps> = ({ teeniepingId, onBack }) 
   };
 
   const handleSpeak = () => {
+    primeVoicePlayer();
+    if (!save.soundEnabled || !save.ttsEnabled) {
+      showToast('🔇 소리 또는 음성 읽어주기가 꺼져 있어요! 설정/상단 버튼에서 켜주세요.');
+      return;
+    }
     playTap(save.soundEnabled);
     setSpeaking(true);
-    const line = `${ch.name}! ${ch.subtitle}. ${speech || ch.catchphrase}`;
-    speakKorean(line, save.soundEnabled && save.ttsEnabled, () => setSpeaking(false));
-    window.setTimeout(() => setSpeaking(false), 2600);
+    setSpeech(ch.catchphrase);
+    const fallback = `${ch.name}! ${ch.catchphrase}`;
+    playVoiceSequence([`audio/chars/${ch.id}.mp3`], true, fallback, () => setSpeaking(false));
   };
 
   const handleSnack = (snackId: typeof SNACKS[number]['id']) => {

@@ -119,7 +119,7 @@ export const SettingsView: React.FC = () => {
         <div className="flex items-center justify-between pt-2 border-t border-[#F4DFEC]">
           <div>
             <div className="text-sm font-extrabold text-[#4A1D3D]">한국어 읽어주기 (음성)</div>
-            <div className="text-xs font-bold text-[#8C5B7A]">티니핑 이름·대사·퀴즈 문제 읽기</div>
+            <div className="text-xs font-bold text-[#8C5B7A]">고음질 한국어 캐릭터 음성 · 퀴즈 읽기</div>
           </div>
           <button
             type="button"

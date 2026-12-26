@@ -11,7 +11,7 @@ import {
   SHARD_EXCHANGE_COST,
   SeasonNumber,
 } from '../types/teenieping';
-import { playCatch, playShake, playTap, speakKorean } from '../utils/sound';
+import { playCatch, playShake, playTap, playVoiceSequence, primeVoicePlayer } from '../utils/sound';
 import { OddsModal } from '../components/OddsModal';
 import { PullResultModal } from '../components/PullResultModal';
 
@@ -52,21 +52,34 @@ export const GachaView: React.FC<GachaViewProps> = ({ onOpenDetail }) => {
       });
     }
 
+    const voiceEnabled = save.ttsEnabled && save.soundEnabled;
     if (items.length === 1) {
-      speakKorean(`짜잔! ${top.teenieping.name}을 캐치했어요!`, save.ttsEnabled && save.soundEnabled);
+      const uiClip =
+        top.teenieping.rarity === 'legend'
+          ? 'audio/ui/catch_legend.mp3'
+          : top.teenieping.rarity === 'royal'
+            ? 'audio/ui/catch_royal.mp3'
+            : 'audio/ui/catch_single.mp3';
+      playVoiceSequence(
+        [uiClip, `audio/chars/${top.teenieping.id}.mp3`],
+        voiceEnabled,
+        `짜잔! ${top.teenieping.name}을 캐치했어요! ${top.teenieping.catchphrase}`,
+      );
     } else {
       const newCount = items.filter((i) => i.isNew).length;
-      speakKorean(
+      playVoiceSequence(
+        ['audio/ui/catch_multi.mp3', `audio/chars/${top.teenieping.id}.mp3`],
+        voiceEnabled,
         newCount > 0
-          ? `와! 새 친구 ${newCount}명을 포함해 티니핑 다섯 명을 만났어요!`
+          ? `와! 새 친구 ${newCount}명을 포함해 티니핑 다섯 명을 만났어요! ${top.teenieping.name} 등장!`
           : `티니핑 다섯 명을 만났어요! ${top.teenieping.name} 등장!`,
-        save.ttsEnabled && save.soundEnabled,
       );
     }
   };
 
   const handlePull = (count: 1 | 5) => {
     if (shaking) return;
+    primeVoicePlayer();
     const cost = count === 1 ? GACHA_COST_1 : GACHA_COST_5;
     if (save.hearts < cost) {
       pullGacha(count, selectedSeason); // triggers helpful toast
@@ -86,6 +99,7 @@ export const GachaView: React.FC<GachaViewProps> = ({ onOpenDetail }) => {
 
   const handleRainbow = () => {
     if (shaking) return;
+    primeVoicePlayer();
     if (save.shards < SHARD_EXCHANGE_COST) {
       pullRainbowCapsule(selectedSeason);
       return;
@@ -290,6 +304,7 @@ export const GachaView: React.FC<GachaViewProps> = ({ onOpenDetail }) => {
       <OddsModal open={oddsOpen} onClose={() => setOddsOpen(false)} />
       <PullResultModal
         results={results}
+        voiceEnabled={save.soundEnabled && save.ttsEnabled}
         onClose={() => setResults(null)}
         onOpenDetail={(id) => {
           setResults(null);

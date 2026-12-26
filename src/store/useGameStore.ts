@@ -30,8 +30,19 @@ import {
 export interface AttendanceReward {
   day: number;
   hearts: number;
+  shards?: number;
   snacks?: Partial<Record<SnackId, number>>;
   label: string;
+  emoji: string;
+}
+
+export interface AttendanceMilestone {
+  days: number;
+  hearts?: number;
+  shards?: number;
+  snacks?: Partial<Record<SnackId, number>>;
+  label: string;
+  subLabel: string;
   emoji: string;
 }
 
@@ -42,7 +53,55 @@ export const ATTENDANCE_REWARDS: AttendanceReward[] = [
   { day: 4, hearts: 150, snacks: { cotton: 1, star: 1 }, label: '하트 150 + 간식 2', emoji: '☁️' },
   { day: 5, hearts: 200, label: '하트 200', emoji: '💝' },
   { day: 6, hearts: 220, snacks: { macaron: 2 }, label: '하트 220 + 마카롱 2', emoji: '🧁' },
-  { day: 7, hearts: 400, snacks: { cake: 2, cotton: 2, star: 2, macaron: 2 }, label: '하트 400 + 간식 세트!', emoji: '👑' },
+  {
+    day: 7,
+    hearts: 400,
+    shards: 50,
+    snacks: { cake: 2, cotton: 2, star: 2, macaron: 2 },
+    label: '하트 400 + ⭐50 + 간식 세트!',
+    emoji: '👑',
+  },
+];
+
+export const ATTENDANCE_MILESTONES: AttendanceMilestone[] = [
+  {
+    days: 10,
+    shards: 150,
+    label: '⭐ 별조각 150',
+    subLabel: '미보유 확정 캡슐 1회!',
+    emoji: '🌈',
+  },
+  {
+    days: 20,
+    hearts: 500,
+    snacks: { cake: 2, cotton: 2, star: 2, macaron: 2 },
+    label: '❤️ 하트 500 + 간식 4종 세트',
+    subLabel: '5회 뽑기 + 간식 듬뿍!',
+    emoji: '🎁',
+  },
+  {
+    days: 30,
+    hearts: 500,
+    shards: 150,
+    label: '⭐ 별조각 150 + ❤️ 하트 500',
+    subLabel: '한 달 개근 대박 선물!',
+    emoji: '🎉',
+  },
+  {
+    days: 50,
+    shards: 300,
+    label: '⭐ 별조각 300',
+    subLabel: '확정 캡슐 2회분!',
+    emoji: '💎',
+  },
+  {
+    days: 100,
+    hearts: 1500,
+    shards: 300,
+    label: '👑 ❤️ 하트 1,500 + ⭐ 별조각 300',
+    subLabel: '전설의 100일 프린세스!',
+    emoji: '🏆',
+  },
 ];
 
 interface GameContextValue {
@@ -57,6 +116,7 @@ interface GameContextValue {
   feedSnack: (id: string, snackId: SnackId) => { ok: boolean; isFavorite: boolean; gain: number; leveledUp: boolean; level: number; msg: string };
   buySnack: (snackId: SnackId) => boolean;
   claimAttendance: () => AttendanceReward | null;
+  claimAttendanceMilestone: (days: number) => AttendanceMilestone | null;
   addMiniGameReward: (hearts: number, bonusSnacks?: Partial<Record<SnackId, number>>, statsUpdate?: { heartScore?: number; quizStreak?: number; memoryWin?: boolean }) => void;
   toggleSound: () => void;
   toggleTts: () => void;
@@ -87,8 +147,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const hasUnclaimedStamp = useMemo(() => {
-    return save.attendance.lastClaimDate !== getTodayKey();
-  }, [save.attendance.lastClaimDate]);
+    const dailyReady = save.attendance.lastClaimDate !== getTodayKey();
+    const milestoneReady = ATTENDANCE_MILESTONES.some(
+      (m) => save.attendance.totalDays >= m.days && !save.attendance.claimedMilestones.includes(m.days),
+    );
+    return dailyReady || milestoneReady;
+  }, [save.attendance.lastClaimDate, save.attendance.totalDays, save.attendance.claimedMilestones]);
 
   const collectedCount = useMemo(() => {
     return Object.keys(save.collected).filter((id) => Boolean(getTeeniepingById(id))).length;
@@ -383,8 +447,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {
         ...prev,
         hearts: prev.hearts + reward.hearts,
+        shards: prev.shards + (reward.shards ?? 0),
         snacks: nextSnacks,
         attendance: {
+          ...prev.attendance,
           lastClaimDate: today,
           streakDay: nextStreak,
           totalDays: prev.attendance.totalDays + 1,
@@ -396,6 +462,45 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast(`📅 ${nextStreak}일차 출석 완료! ${reward.label} 받았어요!`);
     return reward;
   }, [save.attendance, save.soundEnabled, showToast]);
+
+  const claimAttendanceMilestone = useCallback(
+    (days: number) => {
+      const milestone = ATTENDANCE_MILESTONES.find((m) => m.days === days);
+      if (!milestone) return null;
+      if (save.attendance.totalDays < days) {
+        showToast(`누적 출석 ${days - save.attendance.totalDays}일 더 모으면 받을 수 있어요!`);
+        return null;
+      }
+      if (save.attendance.claimedMilestones.includes(days)) {
+        showToast('이미 받은 누적 출석 선물이에요! 💖');
+        return null;
+      }
+
+      setSave((prev) => {
+        const nextSnacks = { ...prev.snacks };
+        if (milestone.snacks) {
+          (Object.entries(milestone.snacks) as Array<[SnackId, number]>).forEach(([k, v]) => {
+            nextSnacks[k] += v;
+          });
+        }
+        return {
+          ...prev,
+          hearts: prev.hearts + (milestone.hearts ?? 0),
+          shards: prev.shards + (milestone.shards ?? 0),
+          snacks: nextSnacks,
+          attendance: {
+            ...prev.attendance,
+            claimedMilestones: [...prev.attendance.claimedMilestones, days],
+          },
+        };
+      });
+
+      playLevelUp(save.soundEnabled);
+      showToast(`🏆 누적 ${days}일 특별 선물! ${milestone.label} 받았어요!`);
+      return milestone;
+    },
+    [save.attendance, save.soundEnabled, showToast],
+  );
 
   const addMiniGameReward = useCallback(
     (
@@ -479,6 +584,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     feedSnack,
     buySnack,
     claimAttendance,
+    claimAttendanceMilestone,
     addMiniGameReward,
     toggleSound,
     toggleTts,

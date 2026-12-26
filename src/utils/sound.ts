@@ -1,12 +1,21 @@
 import { Rarity } from '../types/teenieping';
 
 let audioCtx: AudioContext | null = null;
+let sharedVoiceAudio: HTMLAudioElement | null = null;
+let voicePrimed = false;
+let voiceSeqToken = 0;
+
+// Tiny silent WAV (44 bytes header + 2 bytes silence) to unlock iOS Safari audio element synchronously
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 function getCtx(): AudioContext | null {
   try {
     if (typeof window === 'undefined') return null;
     if (!audioCtx) {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
     }
@@ -16,6 +25,45 @@ function getCtx(): AudioContext | null {
     return audioCtx;
   } catch {
     return null;
+  }
+}
+
+function getSharedVoiceAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  if (!sharedVoiceAudio) {
+    sharedVoiceAudio = new Audio();
+    sharedVoiceAudio.preload = 'auto';
+  }
+  return sharedVoiceAudio;
+}
+
+/**
+ * Call synchronously inside user click/tap handlers before async timers/animations
+ * so iOS Safari and mobile browsers permit subsequent neural voice playback.
+ */
+export function primeVoicePlayer(): void {
+  getCtx();
+  const audio = getSharedVoiceAudio();
+  if (!audio || voicePrimed) return;
+  try {
+    audio.muted = true;
+    audio.src = SILENT_WAV;
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+        voicePrimed = true;
+      }).catch(() => {
+        audio.muted = false;
+      });
+    } else {
+      audio.muted = false;
+      voicePrimed = true;
+    }
+  } catch {
+    audio.muted = false;
   }
 }
 
@@ -122,7 +170,42 @@ function stripEmojis(text: string): string {
     .trim();
 }
 
-export function speakKorean(text: string, enabled: boolean, onEnd?: () => void) {
+function pickBestKoreanVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  const koVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ko'));
+  if (koVoices.length === 0) return undefined;
+  const preferred = ['sunhi', 'natural', 'google', 'sora', 'enhanced', 'yuna'];
+  for (const key of preferred) {
+    const found = koVoices.find((v) => v.name.toLowerCase().includes(key));
+    if (found) return found;
+  }
+  return koVoices[0];
+}
+
+export function stopVoice(): void {
+  voiceSeqToken += 1;
+  try {
+    const audio = getSharedVoiceAudio();
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export const stopSpeaking = stopVoice;
+
+export function speakKorean(text: string, enabled: boolean, onEnd?: () => void): void {
   if (!enabled) {
     onEnd?.();
     return;
@@ -140,11 +223,10 @@ export function speakKorean(text: string, enabled: boolean, onEnd?: () => void) 
     }
     const utter = new SpeechSynthesisUtterance(cleaned);
     utter.lang = 'ko-KR';
-    utter.pitch = 1.24;
-    utter.rate = 1.02;
+    utter.pitch = 1.04;
+    utter.rate = 0.98;
     utter.volume = 1;
-    const voices = window.speechSynthesis.getVoices();
-    const koVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ko'));
+    const koVoice = pickBestKoreanVoice(window.speechSynthesis.getVoices());
     if (koVoice) {
       utter.voice = koVoice;
     }
@@ -156,12 +238,69 @@ export function speakKorean(text: string, enabled: boolean, onEnd?: () => void) 
   }
 }
 
-export function stopSpeaking() {
-  try {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-  } catch {
-    // ignore
+/**
+ * Play one or more pre-generated neural Korean MP3 clips sequentially.
+ * Automatically cancels any previous playback and falls back to tuned Web Speech TTS
+ * if audio files cannot be played (e.g. offline cache miss).
+ */
+export function playVoiceSequence(
+  relativePaths: string[],
+  enabled: boolean,
+  fallbackText?: string,
+  onEnd?: () => void,
+): void {
+  if (!enabled || relativePaths.length === 0) {
+    onEnd?.();
+    return;
   }
+
+  stopVoice();
+  const token = voiceSeqToken;
+  const audio = getSharedVoiceAudio();
+  if (!audio) {
+    if (fallbackText) speakKorean(fallbackText, true, onEnd);
+    else onEnd?.();
+    return;
+  }
+
+  const base = import.meta.env.BASE_URL;
+  let index = 0;
+
+  const fallbackOrEnd = () => {
+    if (token !== voiceSeqToken) return;
+    audio.onended = null;
+    audio.onerror = null;
+    if (fallbackText) {
+      speakKorean(fallbackText, true, onEnd);
+    } else {
+      onEnd?.();
+    }
+  };
+
+  const playNext = () => {
+    if (token !== voiceSeqToken) return;
+    if (index >= relativePaths.length) {
+      audio.onended = null;
+      audio.onerror = null;
+      onEnd?.();
+      return;
+    }
+    const url = `${base}${relativePaths[index]}`;
+    index += 1;
+    audio.muted = false;
+    audio.src = url;
+    audio.currentTime = 0;
+    audio.onended = () => playNext();
+    audio.onerror = () => fallbackOrEnd();
+    try {
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => fallbackOrEnd());
+      }
+    } catch {
+      fallbackOrEnd();
+    }
+  };
+
+  playNext();
 }

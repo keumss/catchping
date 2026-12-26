@@ -1,14 +1,18 @@
 import React from 'react';
+import { Volume2 } from 'lucide-react';
 import { PullResult, RARITY_META } from '../types/teenieping';
+import { playVoiceSequence, primeVoicePlayer } from '../utils/sound';
 
 interface PullResultModalProps {
   results: PullResult[] | null;
+  voiceEnabled?: boolean;
   onClose: () => void;
   onOpenDetail: (id: string) => void;
 }
 
 export const PullResultModal: React.FC<PullResultModalProps> = ({
   results,
+  voiceEnabled = true,
   onClose,
   onOpenDetail,
 }) => {
@@ -21,6 +25,15 @@ export const PullResultModal: React.FC<PullResultModalProps> = ({
     if (cur.isNew && !best.isNew && rank[cur.teenieping.rarity] === rank[best.teenieping.rarity]) return cur;
     return best;
   }, results[0]);
+
+  const replayVoice = (tp: PullResult['teenieping']) => {
+    primeVoicePlayer();
+    playVoiceSequence(
+      [`audio/chars/${tp.id}.mp3`],
+      true,
+      `${tp.name}! ${tp.catchphrase}`,
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-[#2D1430]/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -43,7 +56,7 @@ export const PullResultModal: React.FC<PullResultModalProps> = ({
               className={`rounded-3xl p-4 flex flex-col items-center border-2 ${isHolo ? 'holo-card' : ''}`}
               style={{ backgroundColor: r.teenieping.bgColor, borderColor: meta.borderColor }}
             >
-              <div className="flex items-center gap-1.5 mb-2 relative z-10">
+              <div className="flex items-center gap-1.5 mb-2 relative z-10 flex-wrap justify-center">
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${meta.badgeClass}`}>
                   {meta.label}
                 </span>
@@ -67,12 +80,22 @@ export const PullResultModal: React.FC<PullResultModalProps> = ({
                 />
               </div>
 
-              <div className="relative z-10 mt-1 space-y-1">
+              <div className="relative z-10 mt-1 space-y-1.5">
                 <div className="font-display text-2xl text-[#4A1D3D]">{r.teenieping.name}</div>
                 <div className="text-xs font-bold text-[#7B4B6B]">{r.teenieping.subtitle}</div>
-                <div className="mt-2 px-3 py-1.5 rounded-2xl bg-white/90 text-xs font-extrabold text-[#4A1D3D] shadow-sm">
+                <div className="mt-1 px-3 py-1.5 rounded-2xl bg-white/90 text-xs font-extrabold text-[#4A1D3D] shadow-sm">
                   “{r.teenieping.catchphrase}”
                 </div>
+                {voiceEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => replayVoice(r.teenieping)}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/95 border border-[#FFC2DC] text-xs font-extrabold text-[#FF4E97] shadow-sm active:scale-95 transition"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    목소리 듣기
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -88,7 +111,7 @@ export const PullResultModal: React.FC<PullResultModalProps> = ({
                   onClick={() => onOpenDetail(r.teenieping.id)}
                   className={`rounded-2xl p-2 flex flex-col items-center border-2 transition active:scale-95 ${
                     isHolo ? 'holo-card' : ''
-                  } ${idx === 4 ? 'col-span-1' : ''}`}
+                  }`}
                   style={{ backgroundColor: r.teenieping.bgColor, borderColor: meta.borderColor }}
                 >
                   <span
