@@ -5,6 +5,7 @@ import { TopBar } from './components/TopBar';
 import { GameProvider, useGameStore } from './store/useGameStore';
 import { TabId } from './types/teenieping';
 import { playTap, stopSpeaking } from './utils/sound';
+import { recordVisitOnce } from './utils/visitorStats';
 import { AttendanceView } from './views/AttendanceView';
 import { DetailView } from './views/DetailView';
 import { DexView } from './views/DexView';
@@ -28,6 +29,10 @@ function parseHash(): { tab: TabId; detailId: string | null } {
 const AppContent: React.FC = () => {
   const { save, toastMessage, hasUnclaimedStamp, toggleSound } = useGameStore();
   const [route, setRoute] = useState<{ tab: TabId; detailId: string | null }>(() => parseHash());
+
+  useEffect(() => {
+    void recordVisitOnce();
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => {

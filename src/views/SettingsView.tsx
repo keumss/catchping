@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Copy, RotateCcw, ShieldCheck, Upload } from 'lucide-react';
 import { TEENIEPINGS } from '../data';
 import { useGameStore } from '../store/useGameStore';
 import { playTap } from '../utils/sound';
+import { VisitorStats, fetchVisitorStats } from '../utils/visitorStats';
 
 function randomFactor() {
   return 6 + Math.floor(Math.random() * 4); // 6..9
@@ -23,6 +24,29 @@ export const SettingsView: React.FC = () => {
   const [restoreText, setRestoreText] = useState('');
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [backupPreview, setBackupPreview] = useState<string | null>(null);
+
+  // Visitor stats (KST daily & lifetime unique device)
+  const [visitorStats, setVisitorStats] = useState<VisitorStats>({ today: null, total: null });
+  const [visitorLoading, setVisitorLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchVisitorStats()
+      .then((res) => {
+        if (!cancelled) {
+          setVisitorStats(res);
+          setVisitorLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setVisitorLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Parent multiplication lock
   const [factorA, setFactorA] = useState(randomFactor);
@@ -83,8 +107,32 @@ export const SettingsView: React.FC = () => {
     setFactorB(randomFactor());
   };
 
+  const formatCount = (val: number | null) =>
+    visitorLoading ? '...' : val !== null ? `${val.toLocaleString('ko-KR')}명` : '-';
+
   return (
     <div className="px-3.5 pb-6 pt-2 space-y-3">
+      {/* Compact Visitor Counter Strip */}
+      <section className="jewel-card px-3 py-2.5 space-y-1.5" aria-label="이용자 현황">
+        <div className="grid grid-cols-2 divide-x divide-[#F4DFEC] text-center">
+          <div className="px-2">
+            <div className="text-xs font-bold text-[#8C5B7A]">🌸 오늘 이용자</div>
+            <div className="font-display text-lg text-[#FF4E97] tabular-nums leading-tight mt-0.5">
+              {formatCount(visitorStats.today)}
+            </div>
+          </div>
+          <div className="px-2">
+            <div className="text-xs font-bold text-[#8C5B7A]">👑 누적 이용자</div>
+            <div className="font-display text-lg text-[#7B48E8] tabular-nums leading-tight mt-0.5">
+              {formatCount(visitorStats.total)}
+            </div>
+          </div>
+        </div>
+        <p className="text-center text-xs font-bold text-[#9B7290]">
+          한국 시간 기준 · 기기당 평생 1회 순수 이용자 집계
+        </p>
+      </section>
+
       <section className="jewel-card p-4 text-center space-y-1">
         <h1 className="font-display text-2xl text-[#4A1D3D]">⚙️ 설정 및 보호자 메뉴</h1>
         <p className="text-xs font-bold text-[#7B4B6B]">
