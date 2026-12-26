@@ -4,10 +4,10 @@ export interface VisitorStats {
 }
 
 const API_BASE = 'https://abacus.jasoncameron.dev';
-const NAMESPACE = 'keumss-catchping';
-const TOTAL_KEY = 'unique-users';
+const NAMESPACE = 'keumss-catchping-v2';
+const TOTAL_KEY = 'total-visits';
 // Stored separately from game save (`catchping_save_v1`) so parent resets never double-count the device
-const LS_DAY_KEY = 'catchping_visit_day_v1';
+const LS_DAY_KEY = 'catchping_visit_day_v2';
 const REQUEST_TIMEOUT_MS = 5000;
 
 let visitPromise: Promise<VisitorStats> | null = null;
