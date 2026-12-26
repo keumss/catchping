@@ -1,0 +1,216 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body, #root {
+    min-height: 100%;
+    font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    color: #4A1D3D;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 12% 14%, #FFE1F0 0%, transparent 38%),
+      radial-gradient(circle at 88% 18%, #EAE0FF 0%, transparent 40%),
+      radial-gradient(circle at 50% 90%, #FFEAF5 0%, transparent 45%),
+      linear-gradient(135deg, #FFF0F6 0%, #F4E9FF 50%, #EBF6FF 100%);
+    background-attachment: fixed;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+.font-display {
+  font-family: 'Jua', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+}
+
+/* Concept A: Heart-Wing Compact Princess Tokens */
+.app-shell {
+  background:
+    radial-gradient(circle at 16% 6%, #FFE0EF 0%, transparent 42%),
+    radial-gradient(circle at 88% 16%, #EFE0FF 0%, transparent 40%),
+    radial-gradient(circle at 50% 92%, #FFE6F3 0%, transparent 48%),
+    linear-gradient(180deg, #FFF0F6 0%, #F7EBFF 100%);
+}
+
+.jewel-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 246, 251, 0.94) 100%);
+  border: 1.5px solid rgba(255, 168, 206, 0.72);
+  border-radius: 24px;
+  box-shadow: 0 8px 22px rgba(255, 92, 158, 0.13), inset 0 2px 0 rgba(255, 255, 255, 0.96);
+}
+
+.gacha-pedestal {
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #FFE4F1 55%, #F2DBFF 100%);
+  border: 2px solid #FFFFFF;
+  border-radius: 28px;
+  box-shadow: 0 10px 28px rgba(255, 92, 158, 0.2), inset 0 0 22px rgba(255, 255, 255, 0.9);
+}
+
+.jelly-btn-pink {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FF84B8 0%, #FF4E97 100%);
+  color: #FFFFFF;
+  border: 1.5px solid #FF9EC8;
+  border-radius: 999px;
+  box-shadow: 0 7px 18px rgba(255, 78, 151, 0.34), inset 0 2px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.jelly-btn-pink::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 14%;
+  right: 14%;
+  height: 35%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.02));
+  pointer-events: none;
+}
+
+.jelly-btn-pink:active {
+  transform: scale(0.95);
+}
+
+.jelly-btn-purple {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #CAA9FF 0%, #9E74FF 100%);
+  color: #FFFFFF;
+  border: 1.5px solid #DFCCFF;
+  border-radius: 999px;
+  box-shadow: 0 7px 18px rgba(158, 116, 255, 0.32), inset 0 2px 1px rgba(255, 255, 255, 0.5);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.jelly-btn-purple::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 14%;
+  right: 14%;
+  height: 35%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.02));
+  pointer-events: none;
+}
+
+.jelly-btn-purple:active {
+  transform: scale(0.95);
+}
+
+.holo-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 190, 235, 0.42) 38%,
+    rgba(170, 235, 255, 0.46) 50%,
+    rgba(255, 245, 170, 0.42) 62%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  background-size: 240% 240%;
+  animation: holoShift 3.6s linear infinite;
+  mix-blend-mode: screen;
+}
+
+.silhouette-img {
+  filter: brightness(0) opacity(0.76);
+  transform: scale(0.95);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes holoShift {
+  0% { background-position: -150% 0; }
+  100% { background-position: 250% 0; }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes capsuleShake {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  16% { transform: translate(-8px, -2px) rotate(-13deg) scale(1.06); }
+  34% { transform: translate(8px, -4px) rotate(13deg) scale(1.09); }
+  52% { transform: translate(-7px, 0px) rotate(-10deg) scale(1.11); }
+  70% { transform: translate(7px, -3px) rotate(10deg) scale(1.14); }
+  88% { transform: translate(-4px, -6px) rotate(-5deg) scale(1.17); }
+  100% { transform: translate(0, -8px) rotate(0deg) scale(1.2); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.78) translateY(16px); }
+  72% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes charBounce {
+  0% { transform: scale(1, 1) translateY(0); }
+  25% { transform: scale(1.13, 0.87) translateY(4px); }
+  55% { transform: scale(0.93, 1.11) translateY(-18px); }
+  80% { transform: scale(1.05, 0.96) translateY(-2px); }
+  100% { transform: scale(1, 1) translateY(0); }
+}
+
+@keyframes heartFloat {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.75); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -78px) scale(1.4); }
+}
+
+@keyframes soundWave {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1.3); }
+}
+
+@keyframes wiggleWrong {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.anim-float { animation: floatSlow 3.1s ease-in-out infinite; }
+.anim-shake { animation: capsuleShake 0.72s ease-in-out forwards; }
+.anim-spin-slow { animation: spinSlow 18s linear infinite; }
+.anim-pop { animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-char-bounce { animation: charBounce 0.56s ease-out; }
+.anim-wiggle { animation: wiggleWrong 0.28s ease-in-out 2; }
+
+.wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  border-radius: 99px;
+  background: currentColor;
+  animation: soundWave 0.65s ease-in-out infinite;
+}
+
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
