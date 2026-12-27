@@ -214,3 +214,50 @@
 .safe-pb {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
+
+/* Mini-game: Bakery & Meadow styles */
+.bakery-awning {
+  background: repeating-linear-gradient(
+    90deg,
+    #FF7AA8 0px,
+    #FF7AA8 22px,
+    #FFFFFF 22px,
+    #FFFFFF 44px
+  );
+  box-shadow: 0 4px 10px rgba(255, 92, 158, 0.22);
+}
+
+.bakery-counter {
+  background: linear-gradient(180deg, #FFE8C8 0%, #F4CA96 100%);
+  border-top: 3px solid #FFF7EB;
+  box-shadow: inset 0 -6px 12px rgba(176, 114, 58, 0.16);
+}
+
+.meadow-board {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.78) 0%, transparent 42%),
+    linear-gradient(180deg, #D9F7EA 0%, #BFF0D6 55%, #A6E8C4 100%);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 8px 20px rgba(60, 178, 128, 0.18), inset 0 0 18px rgba(255, 255, 255, 0.65);
+}
+
+@keyframes popUp {
+  0% { transform: translateY(20px) scale(0.75); opacity: 0; }
+  75% { transform: translateY(-3px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes goldenGlow {
+  0%, 100% { box-shadow: 0 0 0 2px #FFD166, 0 0 12px rgba(255, 209, 102, 0.65); }
+  50% { box-shadow: 0 0 0 3px #FFE699, 0 0 20px rgba(255, 209, 102, 0.95); }
+}
+
+@keyframes scoreFloat {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -36px) scale(1.16); }
+}
+
+.anim-popup { animation: popUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-golden { animation: goldenGlow 1.5s ease-in-out infinite; }
+.anim-score { animation: scoreFloat 0.72s ease-out forwards; }
+

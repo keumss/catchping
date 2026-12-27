@@ -117,7 +117,11 @@ interface GameContextValue {
   buySnack: (snackId: SnackId) => boolean;
   claimAttendance: () => AttendanceReward | null;
   claimAttendanceMilestone: (days: number) => AttendanceMilestone | null;
-  addMiniGameReward: (hearts: number, bonusSnacks?: Partial<Record<SnackId, number>>, statsUpdate?: { heartScore?: number; quizStreak?: number; memoryWin?: boolean }) => void;
+  addMiniGameReward: (
+    hearts: number,
+    bonusSnacks?: Partial<Record<SnackId, number>>,
+    statsUpdate?: { heartScore?: number; quizStreak?: number; memoryWin?: boolean; bakeryServed?: number; whackScore?: number },
+  ) => void;
   toggleSound: () => void;
   toggleTts: () => void;
   getBackupCode: () => string;
@@ -506,7 +510,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (
       hearts: number,
       bonusSnacks?: Partial<Record<SnackId, number>>,
-      statsUpdate?: { heartScore?: number; quizStreak?: number; memoryWin?: boolean },
+      statsUpdate?: {
+        heartScore?: number;
+        quizStreak?: number;
+        memoryWin?: boolean;
+        bakeryServed?: number;
+        whackScore?: number;
+      },
     ) => {
       setSave((prev) => {
         const nextSnacks = { ...prev.snacks };
@@ -528,6 +538,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ? Math.max(prev.quizBestStreak, statsUpdate.quizStreak)
               : prev.quizBestStreak,
           memoryWins: statsUpdate?.memoryWin ? prev.memoryWins + 1 : prev.memoryWins,
+          bakeryBestServed:
+            statsUpdate?.bakeryServed !== undefined
+              ? Math.max(prev.bakeryBestServed, statsUpdate.bakeryServed)
+              : prev.bakeryBestServed,
+          whackGameBest:
+            statsUpdate?.whackScore !== undefined
+              ? Math.max(prev.whackGameBest, statsUpdate.whackScore)
+              : prev.whackGameBest,
         };
       });
     },

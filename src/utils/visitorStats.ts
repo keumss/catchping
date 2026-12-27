@@ -72,9 +72,12 @@ export function recordVisitOnce(): Promise<VisitorStats> {
     const dayKey = `day-${kstToday}`;
 
     const dayRead = readStorageSafe(LS_DAY_KEY);
+    // Avoid inflating production counters from local dev/preview sessions
+    const isLocalHost =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     // If localStorage is blocked/unavailable, fall back to read-only /get to avoid inflating counts
     const canPersist = dayRead.ok;
-    const needDailyHit = canPersist && dayRead.value !== kstToday;
+    const needDailyHit = !isLocalHost && canPersist && dayRead.value !== kstToday;
     const mode: 'hit' | 'get' = needDailyHit ? 'hit' : 'get';
 
     const [todayVal, totalVal] = await Promise.all([

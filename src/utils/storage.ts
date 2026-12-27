@@ -36,6 +36,8 @@ export function createInitialSave(): SaveData {
     quizBestStreak: 0,
     heartGameBest: 0,
     memoryWins: 0,
+    bakeryBestServed: 0,
+    whackGameBest: 0,
   };
 }
 
@@ -99,6 +101,8 @@ function normalizeSave(raw: unknown): SaveData | null {
     quizBestStreak: num(obj.quizBestStreak, 0),
     heartGameBest: num(obj.heartGameBest, 0),
     memoryWins: num(obj.memoryWins, 0),
+    bakeryBestServed: num(obj.bakeryBestServed, 0),
+    whackGameBest: num(obj.whackGameBest, 0),
   };
 }
 

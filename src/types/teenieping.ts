@@ -59,6 +59,8 @@ export interface SaveData {
   quizBestStreak: number;
   heartGameBest: number;
   memoryWins: number;
+  bakeryBestServed: number;
+  whackGameBest: number;
 }
 
 export interface PullResult {
